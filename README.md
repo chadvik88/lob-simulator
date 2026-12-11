@@ -59,8 +59,10 @@ Open `http://127.0.0.1:8050`, set your parameters, and click **EXECUTE**.
 A headless run writes the trade tape and skips the dashboard:
 
 ```bash
-python -m lob.simulation --duration 60 --csv trades.csv
+python -m lob.simulation --duration 60 --csv trades.csv --preset flash-crash
 ```
+
+Presets are `default`, `flash-crash` (more informed flow), `thin` (one market maker, wide quotes), and `calm` (no informed traders).
 
 ## Dashboard Panels
 
