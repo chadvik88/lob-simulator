@@ -188,7 +188,8 @@ class Simulation:
         last_trade_count=0
         while True:
             yield self.env.timeout(self.config.snapshot_interval)
-            real_time.sleep(0.01)
+            if self.buffer:
+                real_time.sleep(0.01)
             depth = self.book.depth_snapshot(20)
             snapshot = SimulationSnapshot(
                 time=self.env.now,
@@ -236,3 +237,33 @@ class Simulation:
             agents=self.agents,
             book=self.book,
         )
+
+
+def main(argv=None) -> None:
+    """Run a headless simulation and write the trade tape to CSV."""
+    import argparse
+    import csv
+
+    parser = argparse.ArgumentParser(
+        description="Run the limit-order-book simulation without the dashboard."
+    )
+    parser.add_argument("--duration", type=float, default=60.0, help="Market seconds to simulate")
+    parser.add_argument("--csv", default="trades.csv", help="Where to write the trade tape")
+    args = parser.parse_args(argv)
+    result = Simulation(SimulationConfig(duration=args.duration)).run(verbose=True)
+    with open(args.csv, "w", newline="") as handle:
+        writer = csv.writer(handle)
+        writer.writerow(["timestamp", "price", "quantity", "aggressor_order_id", "passive_order_id"])
+        for trade in result.trades:
+            writer.writerow([
+                trade.timestamp,
+                trade.price,
+                trade.quantity,
+                trade.aggressor_order_id,
+                trade.passive_order_id,
+            ])
+    print(f"trades={len(result.trades)} snapshots={len(result.snapshots)} wrote={args.csv}")
+
+
+if __name__ == "__main__":
+    main()

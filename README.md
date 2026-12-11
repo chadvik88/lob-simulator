@@ -37,7 +37,7 @@ lob-simulator/
 
 **The Main Four layers (built from the bottom-up, ofc):**
 
-*Layer 1 — Engine* (`book.py`): The first layer is made up of the matching engine, which includes the price-time priority, limit orders, market orders, and other things like IOC, FOK, GTC. It also has partial fills and lazy cancellation. O(log n) insertion via `SortedDict` has also been inculcated, alongside 16 unit tests covering every possible edge case.
+*Layer 1 — Engine* (`book.py`): The first layer is made up of the matching engine, which includes the price-time priority, limit orders, market orders, and other things like IOC, FOK, GTC. It also has partial fills and lazy cancellation. O(log n) insertion via `SortedDict` is included, alongside 16 unit tests covering every possible edge case.
 
 *Layer 2 — Simulation* (`agents.py`, `simulation.py`): I've leveraged three agent classes operating on Poisson arrival processes via SimPy. The market makers use inventory-skewed quoting (Avellaneda-Stoikov) and the informed traders carry a decaying private signal (Glosten-Milgrom). A thread-safe `StreamingBuffer` streams data to the dashboard in real time.
 
@@ -55,6 +55,12 @@ python dashboard/app.py
 ```
 
 Open `http://127.0.0.1:8050`, set your parameters, and click **EXECUTE**.
+
+A headless run writes the trade tape and skips the dashboard:
+
+```bash
+python -m lob.simulation --duration 60 --csv trades.csv
+```
 
 ## Dashboard Panels
 
@@ -129,4 +135,4 @@ All 16 pass.
 
 `Python 3.13` · `SimPy` · `sortedcontainers` · `NumPy` · `pandas` · `SciPy` · `Plotly Dash` · `dash-bootstrap-components`
 
-*Built by [@chadvik88](https://github.com/chadvik88) — incoming freshman.*
+*Built by [@chadvik88](https://github.com/chadvik88) — CS & Math at UW-Madison.*
