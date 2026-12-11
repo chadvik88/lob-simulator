@@ -188,7 +188,8 @@ class Simulation:
         last_trade_count=0
         while True:
             yield self.env.timeout(self.config.snapshot_interval)
-            real_time.sleep(0.01)
+            if self.buffer:
+                real_time.sleep(0.01)
             depth = self.book.depth_snapshot(20)
             snapshot = SimulationSnapshot(
                 time=self.env.now,
@@ -236,3 +237,72 @@ class Simulation:
             agents=self.agents,
             book=self.book,
         )
+
+
+def preset_config(name: str, duration: float = 60.0) -> SimulationConfig:
+    """Named markets from the README's scenario list.
+
+    flash-crash raises informed flow. thin leaves one market maker quoting wide.
+    calm turns informed traders off.
+    """
+    presets = {
+        "default": {},
+        "flash-crash": {
+            "n_informed_traders": 8,
+            "informed_signal_strength": 0.12,
+            "informed_arrival_rate": 4.0,
+            "noise_arrival_rate": 8.0,
+        },
+        "thin": {
+            "n_market_makers": 1,
+            "n_noise_traders": 2,
+            "mm_spread": 0.40,
+        },
+        "calm": {
+            "n_informed_traders": 0,
+            "mm_spread": 0.05,
+            "noise_arrival_rate": 1.0,
+        },
+    }
+    if name not in presets:
+        known = ", ".join(sorted(presets))
+        raise ValueError(f"Unknown preset {name!r}. Choose from {known}.")
+    return SimulationConfig(duration=duration, **presets[name])
+
+
+def main(argv=None) -> None:
+    """Run a headless simulation and write the trade tape to CSV."""
+    import argparse
+    import csv
+
+    parser = argparse.ArgumentParser(
+        description="Run the limit-order-book simulation without the dashboard."
+    )
+    parser.add_argument("--duration", type=float, default=60.0, help="Market seconds to simulate")
+    parser.add_argument("--csv", default="trades.csv", help="Where to write the trade tape")
+    parser.add_argument(
+        "--preset",
+        default="default",
+        choices=["default", "flash-crash", "thin", "calm"],
+        help="Scenario from the README: flash-crash, thin, or calm",
+    )
+    args = parser.parse_args(argv)
+    config = preset_config(args.preset, args.duration)
+    print(f"preset={args.preset} informed={config.n_informed_traders} spread={config.mm_spread}")
+    result = Simulation(config).run(verbose=True)
+    with open(args.csv, "w", newline="") as handle:
+        writer = csv.writer(handle)
+        writer.writerow(["timestamp", "price", "quantity", "aggressor_order_id", "passive_order_id"])
+        for trade in result.trades:
+            writer.writerow([
+                trade.timestamp,
+                trade.price,
+                trade.quantity,
+                trade.aggressor_order_id,
+                trade.passive_order_id,
+            ])
+    print(f"trades={len(result.trades)} snapshots={len(result.snapshots)} wrote={args.csv}")
+
+
+if __name__ == "__main__":
+    main()
